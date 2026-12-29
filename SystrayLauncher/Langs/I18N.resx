@@ -153,4 +153,10 @@
   <data name="Warning" xml:space="preserve">
     <value>Warning</value>
   </data>
+  <data name="WatchCapsLock" xml:space="preserve">
+    <value>Watch CapsLock key</value>
+  </data>
+  <data name="UseLightTheme" xml:space="preserve">
+    <value>Use light theme</value>
+  </data>
 </root>

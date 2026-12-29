@@ -22,5 +22,29 @@ namespace SystrayLauncher.Properties {
                 return defaultInstance;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool IsWatchCapsLock {
+            get {
+                return ((bool)(this["IsWatchCapsLock"]));
+            }
+            set {
+                this["IsWatchCapsLock"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool IsIconUseLightTheme {
+            get {
+                return ((bool)(this["IsIconUseLightTheme"]));
+            }
+            set {
+                this["IsIconUseLightTheme"] = value;
+            }
+        }
     }
 }

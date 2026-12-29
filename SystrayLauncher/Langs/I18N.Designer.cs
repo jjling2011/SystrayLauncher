@@ -167,5 +167,23 @@ namespace SystrayLauncher.Langs {
                 return ResourceManager.GetString("Warning", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   查找类似 Watch CapsLock key 的本地化字符串。
+        /// </summary>
+        internal static string WatchCapsLock {
+            get {
+                return ResourceManager.GetString("WatchCapsLock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Use light theme 的本地化字符串。
+        /// </summary>
+        internal static string UseLightTheme {
+            get {
+                return ResourceManager.GetString("UseLightTheme", resourceCulture);
+            }
+        }
     }
 }

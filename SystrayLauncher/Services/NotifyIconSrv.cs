@@ -1,12 +1,11 @@
 ﻿using SystrayLauncher.Langs;
+using SystrayLauncher.Properties;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
 
 namespace SystrayLauncher.Services
@@ -14,6 +13,8 @@ namespace SystrayLauncher.Services
     internal class NotifyIconSrv : IDisposable
     {
         NotifyIcon notifyIcon;
+        CapsLockWatchSrv capsWatch;
+        TrayIconFactory iconFactory;
         bool isDisposed = false;
         public static NotifyIconSrv Instance { get; private set; }
 
@@ -23,6 +24,12 @@ namespace SystrayLauncher.Services
         public void Init()
         {
             Instance = this;
+
+            iconFactory = new TrayIconFactory();
+            capsWatch = new CapsLockWatchSrv();
+            capsWatch.StateChanged += CapsWatch_StateChanged;
+            capsWatch.DisplaySettingsChanged += CapsWatch_DisplaySettingsChanged;
+
             notifyIcon = CreateNotifyIcon();
             RefreshMenu();
 
@@ -33,6 +40,11 @@ namespace SystrayLauncher.Services
                     OpenShortcutsFolder();
                 }
             };
+
+            if (Settings.Default.IsWatchCapsLock)
+            {
+                StartCapsWatch();
+            }
         }
 
         public void Dispose()
@@ -43,6 +55,117 @@ namespace SystrayLauncher.Services
             }
 
             isDisposed = true;
+
+            if (capsWatch != null)
+            {
+                capsWatch.Dispose();
+                capsWatch = null;
+            }
+
+            if (iconFactory != null)
+            {
+                iconFactory.Dispose();
+                iconFactory = null;
+            }
+
+            if (notifyIcon != null)
+            {
+                notifyIcon.Visible = false;
+                notifyIcon.Icon = null;
+                notifyIcon.Dispose();
+                notifyIcon = null;
+            }
+        }
+        #endregion
+
+        #region caps lock watch
+        private void StartCapsWatch()
+        {
+            if (capsWatch == null)
+            {
+                return;
+            }
+
+            capsWatch.Start();
+
+            if (!capsWatch.IsWatching)
+            {
+                Settings.Default.IsWatchCapsLock = false;
+                Settings.Default.Save();
+
+                if (notifyIcon != null)
+                {
+                    notifyIcon.Icon = Properties.Resources.AppIcon;
+                }
+
+                RefreshMenu();
+            }
+        }
+
+        private void StopCapsWatch()
+        {
+            if (capsWatch != null)
+            {
+                capsWatch.Stop();
+            }
+
+            if (notifyIcon != null)
+            {
+                notifyIcon.Icon = Properties.Resources.AppIcon;
+            }
+
+            if (iconFactory != null)
+            {
+                iconFactory.ClearCache();
+            }
+        }
+
+        private void CapsWatch_StateChanged(object sender, CapsLockStateChangedEventArgs e)
+        {
+            if (!Settings.Default.IsWatchCapsLock)
+            {
+                return;
+            }
+
+            UpdateTrayIcon(e.CapsOn);
+        }
+
+        private void CapsWatch_DisplaySettingsChanged(object sender, EventArgs e)
+        {
+            if (notifyIcon != null)
+            {
+                notifyIcon.Icon = null;
+            }
+
+            if (iconFactory != null)
+            {
+                iconFactory.ClearCache();
+            }
+
+            if (Settings.Default.IsWatchCapsLock && capsWatch != null)
+            {
+                UpdateTrayIcon(capsWatch.CurrentCapsState);
+            }
+        }
+
+        private void UpdateTrayIcon(bool capsOn)
+        {
+            if (notifyIcon == null || iconFactory == null)
+            {
+                return;
+            }
+
+            if (!Settings.Default.IsWatchCapsLock)
+            {
+                notifyIcon.Icon = Properties.Resources.AppIcon;
+                return;
+            }
+
+            int size = SystemInformation.SmallIconSize.Width;
+            notifyIcon.Icon = iconFactory.GetIcon(
+                capsOn,
+                Settings.Default.IsIconUseLightTheme,
+                size);
         }
         #endregion
 
@@ -163,6 +286,50 @@ namespace SystrayLauncher.Services
                 }),
             });
 
+            var watchCapsItem = new ToolStripMenuItem(I18N.WatchCapsLock)
+            {
+                CheckOnClick = true,
+                Checked = Settings.Default.IsWatchCapsLock
+            };
+
+            watchCapsItem.CheckedChanged += (s, e) =>
+            {
+                var item = (ToolStripMenuItem)s;
+
+                Settings.Default.IsWatchCapsLock = item.Checked;
+                Settings.Default.Save();
+
+                if (item.Checked)
+                {
+                    StartCapsWatch();
+                }
+                else
+                {
+                    StopCapsWatch();
+                }
+            };
+
+            var lightThemeItem = new ToolStripMenuItem(I18N.UseLightTheme)
+            {
+                CheckOnClick = true,
+                Checked = Settings.Default.IsIconUseLightTheme
+            };
+
+            lightThemeItem.CheckedChanged += (s, e) =>
+            {
+                var item = (ToolStripMenuItem)s;
+
+                Settings.Default.IsIconUseLightTheme = item.Checked;
+                Settings.Default.Save();
+
+                if (Settings.Default.IsWatchCapsLock && capsWatch != null)
+                {
+                    UpdateTrayIcon(capsWatch.CurrentCapsState);
+                }
+            };
+
+            menu.DropDownItems.Add(watchCapsItem);
+            menu.DropDownItems.Add(lightThemeItem);
             menu.DropDownItems.Add(new ToolStripSeparator());
 
             menu.DropDownItems.Add(new ToolStripMenuItem(I18N.Exit, Properties.Resources.CloseSolution_16x, (s, e) =>

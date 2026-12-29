@@ -153,4 +153,10 @@
   <data name="Warning" xml:space="preserve">
     <value>警告</value>
   </data>
+  <data name="WatchCapsLock" xml:space="preserve">
+    <value>监听键盘大小写键</value>
+  </data>
+  <data name="UseLightTheme" xml:space="preserve">
+    <value>使用亮主题</value>
+  </data>
 </root>
